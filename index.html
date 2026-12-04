@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B2545">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-title" content="Prodeporte II">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Prodeporte II</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#F2F5F9;font-family:Inter,system-ui,sans-serif;color:#0B2545}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:72px}
+  header{background:#0B2545;color:#fff;padding:16px 16px 20px;border-radius:0 0 28px 28px;display:flex;flex-direction:column;gap:12px}
+  .logoBox{background:#fff;border-radius:14px;padding:8px 12px}
+  .logo{width:100%;height:auto;display:block}
+  .kicker{margin:0;font-size:12px;letter-spacing:1.5px;color:#9FC2EA;font-weight:600}
+  h1{margin:2px 0 0;font-family:Montserrat,sans-serif;font-size:24px;font-weight:800}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .filters label{display:flex;flex-direction:column;font-size:11px;color:#9FC2EA;gap:4px}
+  .filters input,.filters select{min-height:40px;border-radius:12px;border:0;background:#1C3D66;color:#fff;padding:0 10px;font:13px Inter,sans-serif}
+  .stamp{margin:0;font-size:11px;color:#9FC2EA}
+  main{padding:16px;display:flex;flex-direction:column;gap:14px}
+  .card{background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 10px rgba(11,37,69,.06)}
+  .dark{background:#0B2545;color:#fff}
+  .lbl{margin:0;font-size:12px;color:#52627A;font-weight:600}
+  .dark .lbl{color:#9FC2EA}
+  .big{font-family:Montserrat,sans-serif;font-size:28px;font-weight:800;margin:0}
+  .mid{font-family:Montserrat,sans-serif;font-size:19px;font-weight:800;margin:0}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+  .muted{color:#52627A;font-size:12px}
+  .bar{position:relative;height:10px;border-radius:5px;background:#E3EAF3}
+  .dark .bar{background:#1C3D66}
+  .bar>i{display:block;height:10px;border-radius:5px;background:#1F6FD1}
+  .bar>b{position:absolute;top:-3px;width:2px;height:16px;background:#0B2545}
+  .dark .bar>b{background:#F28C28;width:3px}
+  .badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;white-space:nowrap}
+  .live{background:#DDF3E6;color:#0F5C32}.cut{background:#EEE8FA;color:#4A3390}.swift{background:#E2EEFC;color:#164F95}
+  .alert{display:flex;gap:12px;align-items:center;background:#FFF1E3;border-radius:16px;padding:12px 14px;color:#7A3E00;font-size:13px;border:0;text-align:left;width:100%;font-family:inherit}
+  .alert .dot{width:36px;height:36px;border-radius:18px;background:#F28C28;color:#0B2545;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .item{padding:10px 0;border-bottom:1px solid #E3EAF3}
+  .item:last-child{border-bottom:0}
+  .chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;white-space:nowrap}
+  .c-dis{background:#EEE8FA;color:#4A3390}.c-obra{background:#E2EEFC;color:#164F95}.c-eq{background:#DFF4F2;color:#0B6B64}
+  .warn{background:#FFF1E3}
+  .ok{background:#E7F6F4;color:#0B4F4A}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #E3EAF3;display:grid;grid-template-columns:repeat(4,1fr);max-width:480px;margin:0 auto;padding:4px}
+  nav button{min-height:56px;border:0;background:none;font:12px Inter,sans-serif;color:#52627A}
+  nav button.on{color:#1F6FD1;font-weight:700}
+  .back{width:44px;height:44px;border-radius:22px;background:#1C3D66;border:0;color:#fff;font-size:20px}
+  .tap{border:0;background:#fff;text-align:left;width:100%;font-family:inherit;color:inherit;cursor:pointer}
+  #loading{padding:40px;text-align:center;color:#52627A}
+  .err{background:#FDE7E7;color:#8A1C1C;border-radius:16px;padding:14px;font-size:13px}
+  .login input{min-height:48px;border-radius:12px;border:1px solid #C9D6E6;padding:0 14px;font:16px Inter,sans-serif;width:100%}
+  .login .cod{letter-spacing:8px;font-size:24px;text-align:center}
+  .btn{min-height:48px;border-radius:24px;border:0;background:#1F6FD1;color:#fff;font:700 15px Inter,sans-serif;width:100%}
+  .link{border:0;background:none;color:#1F6FD1;font:13px Inter,sans-serif;padding:8px}
+  .salir{border:0;background:none;color:#9FC2EA;font:11px Inter,sans-serif;text-decoration:underline;padding:0}
+  body.sinSesion nav,body.sinSesion .filters{display:none}
+</style>
+</head>
+<body class="sinSesion">
+<div class="app">
+  <header>
+    <div class="logoBox"><img class="logo" src="logos.png" alt="INDES, Gobierno de El Salvador y BCIE"></div>
+    <div>
+      <p class="kicker">PRÉSTAMO BCIE 2362 · INDES</p>
+      <h1 id="titulo">Prodeporte II</h1>
+    </div>
+    <div class="filters">
+      <label>Desde<input type="date" id="desde"></label>
+      <label>Hasta<input type="date" id="hasta"></label>
+      <label style="flex:1;min-width:140px">Escenario<select id="escenario"><option value="">Todos</option></select></label>
+    </div>
+    <p class="stamp"><span id="stamp">Cargando…</span> <button class="salir" id="salir" style="display:none">Salir</button></p>
+  </header>
+  <main id="main"><div id="loading">Cargando datos de los Sheets…</div></main>
+</div>
+<nav>
+  <button data-tab="inicio" class="on">Inicio</button>
+  <button data-tab="liq">Liquidaciones</button>
+  <button data-tab="comp">Componentes</button>
+  <button data-tab="esc">Escenarios</button>
+</nav>
+
+<script>
+// Enlace de la API: el /exec de la implementación de Apps Script
+var API = 'https://script.google.com/macros/s/AKfycbweAxGB6RCxsDsmPGPFUn0UdnPIjWfuDV7jbwdd3W4GTLboyeLFLBov8X61HzPS9CJF/exec';
+function api(params){
+  return fetch(API + '?' + new URLSearchParams(params).toString(), { redirect: 'follow' })
+    .then(function(r){ return r.json(); })
+    .then(function(j){ if (j && j.error) throw new Error(j.error); return j; });
+}
+var D = null, TAB = 'inicio', DET = null, EMAIL = '';
+function llave(v){ try { if (v === undefined) return localStorage.getItem('p2llave') || ''; if (v) localStorage.setItem('p2llave', v); else localStorage.removeItem('p2llave'); } catch(e){ return ''; } }
+var LIVE = '<span class="badge live">● En vivo</span>';
+function CUT(){ return '<span class="badge cut">Al corte ' + (D.liquidaciones.ultimoCorte || '') + '</span>'; }
+function SW(){ var u = D.desembolsos[D.desembolsos.length-1]; return '<span class="badge swift">SWIFT ' + (u ? u.fecha : '') + '</span>'; }
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function usd(n){ return 'US$' + Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function usdM(n){ return n >= 1e6 ? 'US$' + (n/1e6).toFixed(2) + ' M' : usd(n); }
+function pct(p){ p = (p||0)*100; if (!p) return '0%'; return (p > 0 && p < 10 ? p.toFixed(2) : p.toFixed(p >= 100 ? 0 : 1)) + '%'; }
+function bar(p, color, marca){ var w = Math.min(100, Math.max(p > 0 ? 1.5 : 0, p*100));
+  return '<div class="bar"><i style="width:' + w + '%;background:' + (color||'#1F6FD1') + '"></i>' + (marca ? '<b style="left:' + marca*100 + '%"></b>' : '') + '</div>'; }
+
+function pagosFiltrados(soloEscenario){
+  var d1 = document.getElementById('desde').value, d2 = document.getElementById('hasta').value;
+  var e = document.getElementById('escenario').value;
+  return D.pagos.filter(function(p){
+    var f = (p.fechaInformeISO || '').slice(0,10);
+    if (d1 && f && f < d1) return false;
+    if (d2 && f && f > d2) return false;
+    if (soloEscenario && e && p.codigoProyecto !== e) return false;
+    return true;
+  });
+}
+function etapaDe(p){
+  var s = p.subcomponente;
+  if (s === '1.1') return 'diseno'; if (s === '1.2' || s === '1') return 'obra'; if (s === '1.3') return 'equipamiento';
+  if (s === '4.2') return 'supDiseno'; if (s === '4.3') return 'supObra';
+  if (s === '4') return /dise/i.test(p.tipo) ? 'supDiseno' : 'supObra';
+  return null;
+}
+function pagadoEscenario(cod, pagos){
+  var r = {diseno:0, obra:0, equipamiento:0, supDiseno:0, supObra:0};
+  pagos.forEach(function(p){ if (p.codigoProyecto === cod){ var et = etapaDe(p); if (et) r[et] += p.monto; } });
+  return r;
+}
+function compAlerta(){
+  var pag = {}; D.pagos.forEach(function(p){ pag[p.componente] = (pag[p.componente]||0) + p.monto; });
+  return D.componentes.filter(function(c){ return c.vigente && (D.sinAviso90||[]).indexOf(c.n) === -1 && (pag[c.n]||0)/c.vigente >= D.umbral; });
+}
+
+// ---------- PANTALLAS ----------
+function vInicio(){
+  var pagos = pagosFiltrados(false), pag = pagos.reduce(function(a,p){ return a+p.monto; },0);
+  var des = D.desembolsos.reduce(function(a,x){ return a+x.monto; },0);
+  var C = D.control, L = D.liquidaciones;
+  var alertas = compAlerta();
+  var obraV = 0, obraP = 0, e = document.getElementById('escenario').value, pe = pagosFiltrados(true);
+  D.escenarios.forEach(function(s){ if (!e || s.codigo === e){ obraV += s.etapas.obra; obraP += pagadoEscenario(s.codigo, pe).obra; } });
+  var h = '';
+  alertas.forEach(function(c){ h += '<button class="alert" onclick="ir(\'comp\')"><span class="dot">!</span><span><b>' + esc(c.nombre) + '</b> superó el 90% del PGI</span></button>'; });
+  h += '<section class="card"><p class="lbl">MONTO DEL PRÉSTAMO</p><p class="big">' + usdM(D.prestamo) + '</p>' +
+    '<div class="row"><span>Desembolsado ' + SW() + '</span><b>' + usdM(des) + ' · ' + pct(des/D.prestamo) + '</b></div>' + bar(des/D.prestamo) +
+    '<div class="row"><span>Pagado ' + LIVE + '</span><b>' + usd(pag) + ' · ' + pct(pag/D.prestamo) + '</b></div>' + bar(pag/D.prestamo,'#13A89E') +
+    '<div class="row"><span>Liquidado ' + CUT() + '</span><b>' + usd(L.justificadoAcumulado) + ' · ' + pct(L.justificadoAcumulado/D.prestamo) + '</b></div>' + bar(L.justificadoAcumulado/D.prestamo,'#7C5CC4') + '</section>';
+  h += '<button class="tap card" onclick="ir(\'liq\')"><div class="row"><p class="lbl">PARA LIQUIDAR</p>' + LIVE + '</div>' +
+    '<p class="big">' + pct(C.pctPagado) + '</p><p class="muted" style="margin:0">pagado sin liquidar del saldo pendiente · mínimo ' + pct(C.minimo) + '</p>' + bar(C.pctPagado, '#1F6FD1', C.minimo) +
+    '<div class="row"><span>Pagado sin liquidar</span><b>' + usd(C.pagadoSinLiquidar) + '</b></div>' +
+    '<div class="row"><span>Pendiente de justificar ' + CUT() + '</span><b>' + usdM(C.saldoAlCorte) + '</b></div></button>';
+  h += '<button class="tap card dark" onclick="ir(\'esc\')"><div class="row"><p class="lbl">AVANCE FINANCIERO DE OBRAS</p>' + LIVE + '</div>' +
+    '<p class="mid">' + pct(obraV ? obraP/obraV : 0) + ' de ' + usdM(obraV) + (e ? '' : ' · ' + D.escenarios.length + ' escenarios') + '</p></button>';
+  return h;
+}
+
+function vLiq(){
+  var L = D.liquidaciones, C = D.control, CC = D.cajaChica;
+  var des = D.desembolsos.reduce(function(a,x){ return a+x.monto; },0);
+  var h = '<section class="card"><div class="row"><p class="lbl">DESEMBOLSOS DEL BCIE</p>' + SW() + '</div>' +
+    '<div class="row" style="justify-content:flex-start"><span class="big" style="font-size:24px">' + usdM(des) + '</span><span class="muted">' + pct(des/D.prestamo) + ' del préstamo</span></div>' + bar(des/D.prestamo);
+  D.desembolsos.forEach(function(x){ h += '<div class="row item"><span><b>No. ' + esc(x.no) + '</b> · ' + esc(x.fecha) + '<br><span class="muted">SWIFT ' + esc(x.swift) + '</span></span><span>' + usd(x.monto) + '</span></div>'; });
+  h += '<div class="row item muted"><span>Pendiente de desembolsar</span><span>' + usd(D.prestamo - des) + '</span></div></section>';
+
+  h += '<section class="card"><div class="row"><p class="lbl">LIQUIDACIONES REALIZADAS</p>' + CUT() + '</div>';
+  L.lista.forEach(function(x){ var n = C.pagosPorLiquidacion[x.no] || C.pagosPorLiquidacion[String(+x.no)];
+    h += '<div class="row item"><span><b>No. ' + esc(x.no) + '</b> · corte ' + esc(x.fecha) + (n ? '<br><span class="muted">' + n + (n === 1 ? ' pago' : ' pagos') + '</span>' : '') + '</span><b>' + usd(x.monto) + '</b></div>'; });
+  h += '<div class="row"><span>Justificado acumulado</span><b>' + usd(L.justificadoAcumulado) + '</b></div>' +
+    '<div class="row"><span>Pendiente de justificar</span><b>' + usd(L.pendienteJustificar) + '</b></div></section>';
+
+  h += '<section class="card dark"><div class="row"><p class="lbl">PRÓXIMA: LIQUIDACIÓN No. ' + (L.lista.length + 1) + '</p>' + LIVE + '</div>' +
+    bar(C.pctListo, '#4FA3FF', C.minimo) + '<div class="row" style="font-size:11px;color:#CFE0F5"><span>' + pct(C.pctListo) + ' listo para liquidar</span><span>mínimo ' + pct(C.minimo) + '</span></div>' +
+    '<div class="grid2"><div style="background:#1C3D66;border-radius:12px;padding:10px"><div style="font-size:11px;color:#CFE0F5">Pagado sin liquidar</div><b>' + usd(C.pagadoSinLiquidar) + '</b><div style="font-size:11px;color:#CFE0F5">' + pct(C.pctPagado) + '</div></div>' +
+    '<div style="background:#1C3D66;border-radius:12px;padding:10px"><div style="font-size:11px;color:#CFE0F5">Con comprobantes completos</div><b>' + usd(C.listoParaLiquidar) + '</b><div style="font-size:11px;color:#FFC58A">' + C.pagosPendientes + (C.pagosPendientes === 1 ? ' pago pendiente' : ' pagos pendientes') + '</div></div></div>' +
+    '<p style="margin:0;font-size:13px">Falta para el mínimo: <b>' + usd(C.faltaMinimo) + '</b></p></section>';
+
+  h += '<section class="card"><div class="row"><p class="lbl">CAJA CHICA UEP</p><span class="badge cut">Al último corte</span></div>' +
+    '<div class="row" style="justify-content:flex-start"><span class="mid">' + usd(CC.asignado) + '</span><span class="muted">asignado · flotante hasta el cierre</span></div>';
+  CC.reintegros.forEach(function(r){ h += '<div class="row item"' + (r.pagado ? '' : ' style="color:#7A3E00"') + '><span>' + esc(r.concepto) + ' · ' + (r.pagado ? 'pagado' : 'sin cheque') + '</span><span>' + usd(r.monto) + '</span></div>'; });
+  if (CC.saldoEfectivo != null) h += '<div class="row"><span>Saldo en efectivo</span><b>' + usd(CC.saldoEfectivo) + '</b></div>';
+  h += '</section>';
+
+  h += '<section class="card warn"><div class="row"><p class="lbl" style="color:#7A3E00">INFORMACIÓN INCOMPLETA</p>' + LIVE + '</div>';
+  if (!D.incompletos.length) h += '<p class="muted" style="margin:0">Todos los gastos posteriores al último corte tienen referencia bancaria y fecha de pago.</p>';
+  D.incompletos.forEach(function(x){ h += '<div class="row" style="background:#fff;border-radius:12px;padding:10px"><span>' + esc(x.descripcion) + '<br><span class="muted">Falta ' + esc(x.falta) + '</span></span><b>' + usd(x.monto) + '</b></div>'; });
+  h += '</section>';
+  return h;
+}
+
+function vComp(){
+  var pag = {}; pagosFiltrados(false).forEach(function(p){ pag[p.componente] = (pag[p.componente]||0) + p.monto; });
+  var h = '<div class="row"><p class="lbl">6 componentes del PGI · pagado ÷ vigente BCIE</p>' + LIVE + '</div>';
+  D.componentes.forEach(function(c){
+    var p = c.vigente ? (pag[c.n]||0)/c.vigente : 0, al = p >= D.umbral;
+    h += '<section class="card"><div class="row"><span><b>' + esc(c.nombre) + '</b>' + (c.detalle ? '<br><span class="muted">' + esc(c.detalle) + '</span>' : '') + '</span>' +
+      '<span class="mid" style="font-size:16px;color:' + (al ? '#B35A00' : '#0B2545') + '">' + pct(p) + '</span></div>' +
+      bar(p, al ? '#F28C28' : '#1F6FD1', D.umbral) +
+      '<div class="row muted"><span>Pagado ' + usdM(pag[c.n]||0) + '</span><span>Vigente ' + usdM(c.vigente) + '</span></div></section>';
+  });
+  return h;
+}
+
+function vEsc(){
+  var pe = pagosFiltrados(true), e = document.getElementById('escenario').value;
+  var h = '<div class="row"><p class="lbl">Avance financiero de la obra: pagado ÷ monto de obra del PGI</p>' + LIVE + '</div>';
+  D.escenarios.filter(function(s){ return !e || s.codigo === e; })
+    .sort(function(a,b){ return b.etapas.obra - a.etapas.obra; })
+    .forEach(function(s){
+      var pg = pagadoEscenario(s.codigo, pe), p = s.etapas.obra ? pg.obra/s.etapas.obra : 0;
+      h += '<button class="tap card" onclick="detalle(\'' + esc(s.codigo) + '\')"><div class="row"><b>' + esc(s.corto) + '</b><span class="mid" style="font-size:18px;color:#1F6FD1">' + pct(p) + '</span></div>' +
+        '<div class="row muted"><span>' + esc(s.lugar) + '</span><span>Obra ' + usdM(s.etapas.obra) + '</span></div>' + bar(p) +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chips(s) + '</div></button>';
+    });
+  return h;
+}
+function chips(s){
+  var c = '';
+  if (s.etapas.diseno) c += '<span class="chip c-dis">Diseño</span>';
+  if (s.etapas.supDiseno) c += '<span class="chip c-dis">Sup. diseño</span>';
+  c += '<span class="chip c-obra">Obra</span>';
+  if (s.etapas.supObra) c += '<span class="chip c-obra">Sup. obra</span>';
+  if (s.etapas.equipamiento) c += '<span class="chip c-eq">Equipamiento</span>';
+  return c;
+}
+function vDetalle(){
+  var s = D.escenarios.filter(function(x){ return x.codigo === DET; })[0]; if (!s) return '';
+  var pg = pagadoEscenario(s.codigo, pagosFiltrados(false)), pO = s.etapas.obra ? pg.obra/s.etapas.obra : 0;
+  var etapas = [['diseno','Preinversión (diseño)','#7C5CC4'],['supDiseno','Supervisión de diseño','#7C5CC4'],['obra','Obra','#1F6FD1'],['supObra','Supervisión de obra','#1F6FD1'],['equipamiento','Equipamiento','#13A89E']];
+  var h = '<div class="row"><button class="back" onclick="ir(\'esc\')" aria-label="Volver">‹</button><span class="muted">CÓDIGO ' + esc(s.codigo) + ' · PGI ' + usdM(s.total) + '</span></div>' +
+    '<p style="margin:0;font-family:Montserrat,sans-serif;font-weight:800;font-size:18px;line-height:1.3">' + esc(s.nombre) + '</p>' +
+    '<section class="card"><div class="row"><p class="lbl">AVANCE FINANCIERO DE LA OBRA</p>' + LIVE + '</div><p class="big" style="text-align:center">' + pct(pO) + '</p>' + bar(pO) +
+    '<div class="grid2"><div><span class="muted">Monto de obra PGI</span><br><b>' + usd(s.etapas.obra) + '</b></div><div><span class="muted">Pagado a la obra</span><br><b>' + usd(pg.obra) + '</b></div></div></section>' +
+    '<p class="lbl">ETAPAS DE ESTE ESCENARIO</p>';
+  etapas.forEach(function(et){
+    var v = s.etapas[et[0]]; if (!v) return; var p = pg[et[0]]/v;
+    h += '<section class="card"><div class="row"><b>' + et[1] + '</b><span class="mid" style="font-size:16px">' + pct(p) + '</span></div>' + bar(p, et[2]) +
+      '<div class="row muted"><span>Pagado ' + usd(pg[et[0]]) + '</span><span>PGI ' + usd(v) + '</span></div></section>';
+  });
+  return h;
+}
+
+// ---------- NAVEGACIÓN ----------
+function pintar(){
+  if (!D) return;
+  var m = document.getElementById('main');
+  m.innerHTML = TAB === 'inicio' ? vInicio() : TAB === 'liq' ? vLiq() : TAB === 'comp' ? vComp() : TAB === 'det' ? vDetalle() : vEsc();
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === TAB || (TAB === 'det' && b.dataset.tab === 'esc')); });
+  window.scrollTo(0,0);
+}
+function ir(t){ TAB = t; pintar(); }
+function detalle(c){ DET = c; TAB = 'det'; pintar(); }
+document.querySelectorAll('nav button').forEach(function(b){ b.onclick = function(){ ir(b.dataset.tab); }; });
+['desde','hasta','escenario'].forEach(function(id){ document.getElementById(id).onchange = pintar; });
+
+function vLogin(paso, msg){
+  document.body.classList.add('sinSesion');
+  document.getElementById('salir').style.display = 'none';
+  document.getElementById('stamp').textContent = 'Ingreso a la app';
+  var m = document.getElementById('main');
+  if (paso === 2){
+    m.innerHTML = '<section class="card login"><p class="lbl">CÓDIGO DE ACCESO</p><p style="margin:0;font-size:14px">Te enviamos un código de 6 dígitos a <b>' + esc(EMAIL) + '</b>. Revisa también Spam.</p>' +
+      '<input id="cod" class="cod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">' +
+      (msg ? '<div class="err">' + esc(msg) + '</div>' : '') +
+      '<button class="btn" id="bVer">Entrar</button><button class="link" id="bOtro">Usar otro correo o pedir un código nuevo</button></section>';
+    document.getElementById('bVer').onclick = verificar;
+    document.getElementById('cod').onkeyup = function(e){ if (e.key === 'Enter') verificar(); };
+    document.getElementById('bOtro').onclick = function(){ vLogin(1); };
+  } else {
+    m.innerHTML = '<section class="card login"><p class="lbl">INGRESAR</p><p style="margin:0;font-size:14px">Escribe tu correo autorizado. Te enviaremos un código para entrar (solo la primera vez en este celular).</p>' +
+      '<input id="mail" type="email" inputmode="email" autocomplete="email" placeholder="tu.correo@indes.gob.sv" value="' + esc(EMAIL) + '">' +
+      (msg ? '<div class="err">' + esc(msg) + '</div>' : '') + '<button class="btn" id="bPed">Enviarme el código</button></section>';
+    document.getElementById('bPed').onclick = pedir;
+    document.getElementById('mail').onkeyup = function(e){ if (e.key === 'Enter') pedir(); };
+  }
+}
+function pedir(){
+  EMAIL = document.getElementById('mail').value.trim();
+  if (!EMAIL) return;
+  document.getElementById('bPed').disabled = true; document.getElementById('bPed').textContent = 'Enviando…';
+  api({a:'solicitar', email:EMAIL}).then(function(r){ r.ok ? vLogin(2) : vLogin(1, r.msg); })
+    .catch(function(e){ vLogin(1, 'No se pudo enviar el código: ' + e.message); });
+}
+function verificar(){
+  var c = document.getElementById('cod').value.trim();
+  if (c.length !== 6) return;
+  document.getElementById('bVer').disabled = true; document.getElementById('bVer').textContent = 'Verificando…';
+  api({a:'verificar', email:EMAIL, codigo:c}).then(function(r){
+    if (!r.ok) return vLogin(2, r.msg);
+    llave(r.llave); document.getElementById('main').innerHTML = '<div id="loading">Cargando datos de los Sheets…</div>'; cargar();
+  }).catch(function(e){ vLogin(2, e.message); });
+}
+document.getElementById('salir').onclick = function(){ var k = llave(); llave(''); D = null; api({a:'salir', llave:k}).catch(function(){}); vLogin(1); };
+
+function cargar(){
+  var k = llave();
+  if (!k) { if (!document.querySelector('.login')) vLogin(1); return; }
+  api({a:'datos', llave:k}).then(function(d){
+    D = d;
+    document.body.classList.remove('sinSesion');
+    document.getElementById('salir').style.display = '';
+    var sel = document.getElementById('escenario'), actual = sel.value;
+    sel.innerHTML = '<option value="">Todos</option>' + d.escenarios.map(function(s){ return '<option value="' + esc(s.codigo) + '">' + esc(s.corto) + '</option>'; }).join('');
+    sel.value = actual;
+    document.getElementById('stamp').textContent = (d.usuario ? d.usuario + ' · ' : '') + 'Actualizado ' + d.generado + ' · último corte: ' + (d.liquidaciones.ultimoCorte || '—');
+    pintar();
+  }).catch(function(e){
+    if (/SESION/.test(e.message)) { llave(''); D = null; return vLogin(1, 'Tu sesión venció o tu acceso cambió. Vuelve a ingresar.'); }
+    document.getElementById('main').innerHTML = '<div class="err">No se pudieron leer los datos: ' + esc(e.message) + '</div>';
+  });
+}
+cargar();
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && D) cargar(); });  // al volver a la app se recarga
+setInterval(function(){ if (D) cargar(); }, 5 * 60 * 1000);                                                          // y cada 5 minutos
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
