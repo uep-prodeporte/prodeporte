@@ -76,9 +76,8 @@
       <h1 id="titulo">Prodeporte II</h1>
     </div>
     <div class="filters">
-      <label>Desde<input type="date" id="desde"></label>
-      <label>Hasta<input type="date" id="hasta"></label>
-      <label style="flex:1;min-width:140px">Escenario<select id="escenario"><option value="">Todos</option></select></label>
+      <label style="flex:1">Ver datos al<input type="date" id="hasta"></label>
+      <button class="salir" id="hoy" style="align-self:flex-end;min-height:40px;font-size:12px;display:none">Volver a hoy</button>
     </div>
     <p class="stamp"><span id="stamp">Cargando…</span> <button class="salir" id="salir" style="display:none">Salir</button></p>
   </header>
@@ -99,7 +98,7 @@ function api(params){
     .then(function(r){ return r.json(); })
     .then(function(j){ if (j && j.error) throw new Error(j.error); return j; });
 }
-var D = null, TAB = 'inicio', DET = null, EMAIL = '';
+var D = null, TAB = 'inicio', DET = null, DETC = null, EMAIL = '';
 function llave(v){ try { if (v === undefined) return localStorage.getItem('p2llave') || ''; if (v) localStorage.setItem('p2llave', v); else localStorage.removeItem('p2llave'); } catch(e){ return ''; } }
 var LIVE = '<span class="badge live">● En vivo</span>';
 function CUT(){ return '<span class="badge cut">Al corte ' + (D.liquidaciones.ultimoCorte || '') + '</span>'; }
@@ -112,20 +111,15 @@ function pct(p){ p = (p||0)*100; if (!p) return '0%'; return (p > 0 && p < 10 ? 
 function bar(p, color, marca){ var w = Math.min(100, Math.max(p > 0 ? 1.5 : 0, p*100));
   return '<div class="bar"><i style="width:' + w + '%;background:' + (color||'#1F6FD1') + '"></i>' + (marca ? '<b style="left:' + marca*100 + '%"></b>' : '') + '</div>'; }
 
-function pagosFiltrados(soloEscenario){
-  var d1 = document.getElementById('desde').value, d2 = document.getElementById('hasta').value;
-  var e = document.getElementById('escenario').value;
-  return D.pagos.filter(function(p){
-    var f = (p.fechaInformeISO || '').slice(0,10);
-    if (d1 && f && f < d1) return false;
-    if (d2 && f && f > d2) return false;
-    if (soloEscenario && e && p.codigoProyecto !== e) return false;
-    return true;
-  });
-}
+function corte(){ return document.getElementById('hasta').value; }   // '' = hoy (todo)
+function hastaCorte(iso){ var h = corte(); return !h || ((iso || '').slice(0,10) && (iso || '').slice(0,10) <= h); }
+function pagosFiltrados(){ return D.pagos.filter(function(p){ return hastaCorte(p.fechaInformeISO); }); }
+function desembolsosF(){ return D.desembolsos.filter(function(x){ return hastaCorte(x.fechaISO); }); }
+function liquidacionesF(){ return D.liquidaciones.lista.filter(function(x){ return hastaCorte(x.fechaISO); }); }
+function etiquetaCorte(){ var h = corte(); return h ? h.split('-').reverse().join('/') : ''; }
 function etapaDe(p){
   var s = p.subcomponente;
-  if (s === '1.1') return 'diseno'; if (s === '1.2' || s === '1') return 'obra'; if (s === '1.3') return 'equipamiento';
+  if (s === '1.1') return 'diseno'; if (s === '1.2') return 'obra'; if (s === '1.3') return 'equipamiento';
   if (s === '4.2') return 'supDiseno'; if (s === '4.3') return 'supObra';
   if (s === '4') return /dise/i.test(p.tipo) ? 'supDiseno' : 'supObra';
   return null;
@@ -142,40 +136,44 @@ function compAlerta(){
 
 // ---------- PANTALLAS ----------
 function vInicio(){
-  var pagos = pagosFiltrados(false), pag = pagos.reduce(function(a,p){ return a+p.monto; },0);
-  var des = D.desembolsos.reduce(function(a,x){ return a+x.monto; },0);
-  var C = D.control, L = D.liquidaciones;
+  var pagos = pagosFiltrados(), pag = pagos.reduce(function(a,p){ return a+p.monto; },0);
+  var des = desembolsosF().reduce(function(a,x){ return a+x.monto; },0);
+  var C = D.control, L = D.liquidaciones, liqF = liquidacionesF().reduce(function(a,x){ return a+x.monto; },0);
   var alertas = compAlerta();
-  var obraV = 0, obraP = 0, e = document.getElementById('escenario').value, pe = pagosFiltrados(true);
-  D.escenarios.forEach(function(s){ if (!e || s.codigo === e){ obraV += s.etapas.obra; obraP += pagadoEscenario(s.codigo, pe).obra; } });
-  var h = '';
+  var obraV = 0, obraP = 0;
+  D.escenarios.forEach(function(s){ obraV += s.etapas.obra; obraP += pagadoEscenario(s.codigo, pagos).obra; });
+  var h = corte() ? '<div class="alert" style="background:#E2EEFC;color:#164F95"><span class="dot" style="background:#1F6FD1;color:#fff">⏱</span><span>Viendo los datos al <b>' + etiquetaCorte() + '</b>. Los recuadros de "para liquidar" siempre muestran la situación de hoy.</span></div>' : '';
   alertas.forEach(function(c){ h += '<button class="alert" onclick="ir(\'comp\')"><span class="dot">!</span><span><b>' + esc(c.nombre) + '</b> superó el 90% del PGI</span></button>'; });
-  h += '<section class="card"><p class="lbl">MONTO DEL PRÉSTAMO</p><p class="big">' + usdM(D.prestamo) + '</p>' +
+  var disp = des - pag;
+  h += '<section class="card"><div class="grid2">' +
+    '<div><p class="lbl">MONTO DEL PRÉSTAMO</p><p class="big" style="font-size:21px;white-space:nowrap">' + usdM(D.prestamo) + '</p></div>' +
+    '<div style="border-left:1px solid #E3EAF3;padding-left:12px"><p class="lbl" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">FONDO ROTATORIO DISPONIBLE ' + LIVE + '</p>' +
+    '<p class="big" style="font-size:21px;white-space:nowrap;color:#0F7A5A">' + usdM(disp) + '</p><p class="muted" style="margin:0;font-size:11px">desembolsado − pagado</p></div></div>' +
     '<div class="row"><span>Desembolsado ' + SW() + '</span><b>' + usdM(des) + ' · ' + pct(des/D.prestamo) + '</b></div>' + bar(des/D.prestamo) +
     '<div class="row"><span>Pagado ' + LIVE + '</span><b>' + usd(pag) + ' · ' + pct(pag/D.prestamo) + '</b></div>' + bar(pag/D.prestamo,'#13A89E') +
-    '<div class="row"><span>Liquidado ' + CUT() + '</span><b>' + usd(L.justificadoAcumulado) + ' · ' + pct(L.justificadoAcumulado/D.prestamo) + '</b></div>' + bar(L.justificadoAcumulado/D.prestamo,'#7C5CC4') + '</section>';
+    '<div class="row"><span>Liquidado ' + CUT() + '</span><b>' + usd(liqF) + ' · ' + pct(liqF/D.prestamo) + '</b></div>' + bar(liqF/D.prestamo,'#7C5CC4') + '</section>';
   h += '<button class="tap card" onclick="ir(\'liq\')"><div class="row"><p class="lbl">PARA LIQUIDAR</p>' + LIVE + '</div>' +
     '<p class="big">' + pct(C.pctPagado) + '</p><p class="muted" style="margin:0">pagado sin liquidar del saldo pendiente · mínimo ' + pct(C.minimo) + '</p>' + bar(C.pctPagado, '#1F6FD1', C.minimo) +
     '<div class="row"><span>Pagado sin liquidar</span><b>' + usd(C.pagadoSinLiquidar) + '</b></div>' +
     '<div class="row"><span>Pendiente de justificar ' + CUT() + '</span><b>' + usdM(C.saldoAlCorte) + '</b></div></button>';
   h += '<button class="tap card dark" onclick="ir(\'esc\')"><div class="row"><p class="lbl">AVANCE FINANCIERO DE OBRAS</p>' + LIVE + '</div>' +
-    '<p class="mid">' + pct(obraV ? obraP/obraV : 0) + ' de ' + usdM(obraV) + (e ? '' : ' · ' + D.escenarios.length + ' escenarios') + '</p></button>';
+    '<p class="mid">' + pct(obraV ? obraP/obraV : 0) + ' de ' + usdM(obraV) + ' · ' + D.escenarios.length + ' escenarios</p></button>';
   return h;
 }
 
 function vLiq(){
-  var L = D.liquidaciones, C = D.control, CC = D.cajaChica;
-  var des = D.desembolsos.reduce(function(a,x){ return a+x.monto; },0);
+  var L = D.liquidaciones, C = D.control, CC = D.cajaChica, LF = liquidacionesF(), DF = desembolsosF();
+  var des = DF.reduce(function(a,x){ return a+x.monto; },0), jus = LF.reduce(function(a,x){ return a+x.monto; },0);
   var h = '<section class="card"><div class="row"><p class="lbl">DESEMBOLSOS DEL BCIE</p>' + SW() + '</div>' +
     '<div class="row" style="justify-content:flex-start"><span class="big" style="font-size:24px">' + usdM(des) + '</span><span class="muted">' + pct(des/D.prestamo) + ' del préstamo</span></div>' + bar(des/D.prestamo);
-  D.desembolsos.forEach(function(x){ h += '<div class="row item"><span><b>No. ' + esc(x.no) + '</b> · ' + esc(x.fecha) + '<br><span class="muted">SWIFT ' + esc(x.swift) + '</span></span><span>' + usd(x.monto) + '</span></div>'; });
+  DF.forEach(function(x){ h += '<div class="row item"><span><b>No. ' + esc(x.no) + '</b> · ' + esc(x.fecha) + '<br><span class="muted">SWIFT ' + esc(x.swift) + '</span></span><span>' + usd(x.monto) + '</span></div>'; });
   h += '<div class="row item muted"><span>Pendiente de desembolsar</span><span>' + usd(D.prestamo - des) + '</span></div></section>';
 
   h += '<section class="card"><div class="row"><p class="lbl">LIQUIDACIONES REALIZADAS</p>' + CUT() + '</div>';
-  L.lista.forEach(function(x){ var n = C.pagosPorLiquidacion[x.no] || C.pagosPorLiquidacion[String(+x.no)];
+  LF.forEach(function(x){ var n = C.pagosPorLiquidacion[x.no] || C.pagosPorLiquidacion[String(+x.no)];
     h += '<div class="row item"><span><b>No. ' + esc(x.no) + '</b> · corte ' + esc(x.fecha) + (n ? '<br><span class="muted">' + n + (n === 1 ? ' pago' : ' pagos') + '</span>' : '') + '</span><b>' + usd(x.monto) + '</b></div>'; });
-  h += '<div class="row"><span>Justificado acumulado</span><b>' + usd(L.justificadoAcumulado) + '</b></div>' +
-    '<div class="row"><span>Pendiente de justificar</span><b>' + usd(L.pendienteJustificar) + '</b></div></section>';
+  h += '<div class="row"><span>Justificado acumulado</span><b>' + usd(jus) + '</b></div>' +
+    '<div class="row"><span>Pendiente de justificar</span><b>' + usd(des - jus) + '</b></div></section>';
 
   h += '<section class="card dark"><div class="row"><p class="lbl">PRÓXIMA: LIQUIDACIÓN No. ' + (L.lista.length + 1) + '</p>' + LIVE + '</div>' +
     bar(C.pctListo, '#4FA3FF', C.minimo) + '<div class="row" style="font-size:11px;color:#CFE0F5"><span>' + pct(C.pctListo) + ' listo para liquidar</span><span>mínimo ' + pct(C.minimo) + '</span></div>' +
@@ -183,36 +181,51 @@ function vLiq(){
     '<div style="background:#1C3D66;border-radius:12px;padding:10px"><div style="font-size:11px;color:#CFE0F5">Con comprobantes completos</div><b>' + usd(C.listoParaLiquidar) + '</b><div style="font-size:11px;color:#FFC58A">' + C.pagosPendientes + (C.pagosPendientes === 1 ? ' pago pendiente' : ' pagos pendientes') + '</div></div></div>' +
     '<p style="margin:0;font-size:13px">Falta para el mínimo: <b>' + usd(C.faltaMinimo) + '</b></p></section>';
 
-  h += '<section class="card"><div class="row"><p class="lbl">CAJA CHICA UEP</p><span class="badge cut">Al último corte</span></div>' +
+  if (CC) { h += '<section class="card"><div class="row"><p class="lbl">CAJA CHICA UEP</p><span class="badge cut">Al último corte</span></div>' +
     '<div class="row" style="justify-content:flex-start"><span class="mid">' + usd(CC.asignado) + '</span><span class="muted">asignado · flotante hasta el cierre</span></div>';
   CC.reintegros.forEach(function(r){ h += '<div class="row item"' + (r.pagado ? '' : ' style="color:#7A3E00"') + '><span>' + esc(r.concepto) + ' · ' + (r.pagado ? 'pagado' : 'sin cheque') + '</span><span>' + usd(r.monto) + '</span></div>'; });
   if (CC.saldoEfectivo != null) h += '<div class="row"><span>Saldo en efectivo</span><b>' + usd(CC.saldoEfectivo) + '</b></div>';
-  h += '</section>';
+  h += '</section>'; }
 
-  h += '<section class="card warn"><div class="row"><p class="lbl" style="color:#7A3E00">INFORMACIÓN INCOMPLETA</p>' + LIVE + '</div>';
+  if (D.incompletos) { h += '<section class="card warn"><div class="row"><p class="lbl" style="color:#7A3E00">INFORMACIÓN INCOMPLETA</p>' + LIVE + '</div>';
   if (!D.incompletos.length) h += '<p class="muted" style="margin:0">Todos los gastos posteriores al último corte tienen referencia bancaria y fecha de pago.</p>';
   D.incompletos.forEach(function(x){ h += '<div class="row" style="background:#fff;border-radius:12px;padding:10px"><span>' + esc(x.descripcion) + '<br><span class="muted">Falta ' + esc(x.falta) + '</span></span><b>' + usd(x.monto) + '</b></div>'; });
-  h += '</section>';
+  h += '</section>'; }
   return h;
 }
 
+function pagadoPor(campo){ var r = {}; pagosFiltrados().forEach(function(p){ r[p[campo]] = (r[p[campo]]||0) + p.monto; }); return r; }
+function tarjetaAvance(nombre, detalle, pagado, vigente, tap){
+  var p = vigente ? pagado/vigente : 0, al = p >= D.umbral;
+  return (tap ? '<button class="tap card" onclick="' + tap + '">' : '<section class="card">') +
+    '<div class="row"><span><b>' + esc(nombre) + '</b>' + (detalle ? '<br><span class="muted">' + esc(detalle) + '</span>' : '') + '</span>' +
+    '<span class="mid" style="font-size:16px;color:' + (al ? '#B35A00' : '#0B2545') + '">' + pct(p) + (tap ? ' ›' : '') + '</span></div>' +
+    bar(p, al ? '#F28C28' : '#1F6FD1', D.umbral) +
+    '<div class="row muted"><span>Pagado ' + usdM(pagado) + '</span><span>Vigente ' + usdM(vigente) + '</span></div>' + (tap ? '</button>' : '</section>');
+}
 function vComp(){
-  var pag = {}; pagosFiltrados(false).forEach(function(p){ pag[p.componente] = (pag[p.componente]||0) + p.monto; });
-  var h = '<div class="row"><p class="lbl">6 componentes del PGI · pagado ÷ vigente BCIE</p>' + LIVE + '</div>';
+  var pag = pagadoPor('componente');
+  var h = '<div class="row"><p class="lbl">6 componentes del PGI · pagado ÷ vigente BCIE' + (corte() ? ' · al ' + etiquetaCorte() : '') + '</p>' + LIVE + '</div>';
   D.componentes.forEach(function(c){
-    var p = c.vigente ? (pag[c.n]||0)/c.vigente : 0, al = p >= D.umbral;
-    h += '<section class="card"><div class="row"><span><b>' + esc(c.nombre) + '</b>' + (c.detalle ? '<br><span class="muted">' + esc(c.detalle) + '</span>' : '') + '</span>' +
-      '<span class="mid" style="font-size:16px;color:' + (al ? '#B35A00' : '#0B2545') + '">' + pct(p) + '</span></div>' +
-      bar(p, al ? '#F28C28' : '#1F6FD1', D.umbral) +
-      '<div class="row muted"><span>Pagado ' + usdM(pag[c.n]||0) + '</span><span>Vigente ' + usdM(c.vigente) + '</span></div></section>';
+    h += tarjetaAvance(c.nombre, c.subs.length ? c.detalle + ' · toca para ver detalle' : c.detalle, pag[c.n]||0, c.vigente, c.subs.length ? "detalleComp('" + c.n + "')" : '');
   });
   return h;
 }
+function vCompDet(){
+  var c = D.componentes.filter(function(x){ return x.n === DETC; })[0]; if (!c) return '';
+  var pag = pagadoPor('subcomponente'), tot = pagadoPor('componente')[c.n] || 0;
+  var h = '<div class="row"><button class="back" onclick="ir(\'comp\')" aria-label="Volver">‹</button><span class="muted">COMPONENTE ' + esc(c.n) + (corte() ? ' · al ' + etiquetaCorte() : '') + '</span></div>' +
+    '<p style="margin:0;font-family:Montserrat,sans-serif;font-weight:800;font-size:19px">' + esc(c.nombre) + '</p>' +
+    tarjetaAvance('Total del componente', '', tot, c.vigente, '') + '<p class="lbl">SUBCOMPONENTES</p>';
+  c.subs.forEach(function(sc){ h += tarjetaAvance(sc.nombre, '', pag[sc.cod]||0, sc.vigente, ''); });
+  return h;
+}
+function detalleComp(n){ DETC = n; TAB = 'compdet'; pintar(); }
 
 function vEsc(){
-  var pe = pagosFiltrados(true), e = document.getElementById('escenario').value;
+  var pe = pagosFiltrados();
   var h = '<div class="row"><p class="lbl">Avance financiero de la obra: pagado ÷ monto de obra del PGI</p>' + LIVE + '</div>';
-  D.escenarios.filter(function(s){ return !e || s.codigo === e; })
+  D.escenarios.slice()
     .sort(function(a,b){ return b.etapas.obra - a.etapas.obra; })
     .forEach(function(s){
       var pg = pagadoEscenario(s.codigo, pe), p = s.etapas.obra ? pg.obra/s.etapas.obra : 0;
@@ -233,7 +246,7 @@ function chips(s){
 }
 function vDetalle(){
   var s = D.escenarios.filter(function(x){ return x.codigo === DET; })[0]; if (!s) return '';
-  var pg = pagadoEscenario(s.codigo, pagosFiltrados(false)), pO = s.etapas.obra ? pg.obra/s.etapas.obra : 0;
+  var pg = pagadoEscenario(s.codigo, pagosFiltrados()), pO = s.etapas.obra ? pg.obra/s.etapas.obra : 0;
   var etapas = [['diseno','Preinversión (diseño)','#7C5CC4'],['supDiseno','Supervisión de diseño','#7C5CC4'],['obra','Obra','#1F6FD1'],['supObra','Supervisión de obra','#1F6FD1'],['equipamiento','Equipamiento','#13A89E']];
   var h = '<div class="row"><button class="back" onclick="ir(\'esc\')" aria-label="Volver">‹</button><span class="muted">CÓDIGO ' + esc(s.codigo) + ' · PGI ' + usdM(s.total) + '</span></div>' +
     '<p style="margin:0;font-family:Montserrat,sans-serif;font-weight:800;font-size:18px;line-height:1.3">' + esc(s.nombre) + '</p>' +
@@ -252,14 +265,16 @@ function vDetalle(){
 function pintar(){
   if (!D) return;
   var m = document.getElementById('main');
-  m.innerHTML = TAB === 'inicio' ? vInicio() : TAB === 'liq' ? vLiq() : TAB === 'comp' ? vComp() : TAB === 'det' ? vDetalle() : vEsc();
-  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === TAB || (TAB === 'det' && b.dataset.tab === 'esc')); });
+  m.innerHTML = TAB === 'inicio' ? vInicio() : TAB === 'liq' ? vLiq() : TAB === 'comp' ? vComp() : TAB === 'compdet' ? vCompDet() : TAB === 'det' ? vDetalle() : vEsc();
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === TAB || (TAB === 'det' && b.dataset.tab === 'esc') || (TAB === 'compdet' && b.dataset.tab === 'comp'));
+    b.style.display = (!D.pantallas || D.pantallas.indexOf(b.dataset.tab) !== -1) ? '' : 'none'; });
   window.scrollTo(0,0);
 }
 function ir(t){ TAB = t; pintar(); }
 function detalle(c){ DET = c; TAB = 'det'; pintar(); }
 document.querySelectorAll('nav button').forEach(function(b){ b.onclick = function(){ ir(b.dataset.tab); }; });
-['desde','hasta','escenario'].forEach(function(id){ document.getElementById(id).onchange = pintar; });
+document.getElementById('hasta').onchange = function(){ document.getElementById('hoy').style.display = corte() ? '' : 'none'; pintar(); };
+document.getElementById('hoy').onclick = function(){ document.getElementById('hasta').value = ''; this.style.display = 'none'; pintar(); };
 
 function vLogin(paso, msg){
   document.body.classList.add('sinSesion');
@@ -307,10 +322,7 @@ function cargar(){
     D = d;
     document.body.classList.remove('sinSesion');
     document.getElementById('salir').style.display = '';
-    var sel = document.getElementById('escenario'), actual = sel.value;
-    sel.innerHTML = '<option value="">Todos</option>' + d.escenarios.map(function(s){ return '<option value="' + esc(s.codigo) + '">' + esc(s.corto) + '</option>'; }).join('');
-    sel.value = actual;
-    document.getElementById('stamp').textContent = (d.usuario ? d.usuario + ' · ' : '') + 'Actualizado ' + d.generado + ' · último corte: ' + (d.liquidaciones.ultimoCorte || '—');
+    document.getElementById('stamp').textContent = (d.usuario ? d.usuario + (d.perfil ? ' (' + d.perfil + ')' : '') + ' · ' : '') + 'Actualizado ' + d.generado + ' · último corte: ' + (d.liquidaciones.ultimoCorte || '—');
     pintar();
   }).catch(function(e){
     if (/SESION/.test(e.message)) { llave(''); D = null; return vLogin(1, 'Tu sesión venció o tu acceso cambió. Vuelve a ingresar.'); }
