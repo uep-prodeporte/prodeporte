@@ -194,12 +194,8 @@ function fichaPrestamo(){
     kv('PROGRAMA', P.nombre) + kv('PRESTAMISTA', P.prestamista) + kv('PRESTATARIO', P.prestatario) + kv('ORGANISMO EJECUTOR', P.ejecutor) +
     kv('MONTO', usd(P.monto)) + kv('FECHA DE FIRMA', P.firma) + kv('APROBACIÓN LEGISLATIVA', P.aprobacion) +
     kv('PRIMER DESEMBOLSO', pd || '—', 'según SWIFT') +
-    kv('FIN DEL PERÍODO DE GRACIA', sumarMeses(pd, 48), 'calculada: 4 años desde el primer desembolso') +
     kv('FECHA LÍMITE PARA DESEMBOLSOS', sumarMeses(pd, 48), 'calculada: ' + (P.plazoDesembolsos||'')) +
-    kv('VENCIMIENTO FINAL', sumarMeses(pd, 240), 'calculada: 20 años desde el primer desembolso') +
-    kv('PLAZO', P.plazo) + kv('TASA DE INTERÉS', P.tasa) + kv('COMISIÓN DE SEGUIMIENTO Y ADMINISTRACIÓN', P.comisionSeguimiento) +
-    kv('COMISIÓN DE COMPROMISO', P.comisionCompromiso) + kv('AMORTIZACIÓN', P.amortizacion) +
-    '<p class="muted" style="margin:6px 0 0">Fuente: ' + esc(P.fuente || '') + '. Las fechas calculadas son referenciales; las oficiales las fija el BCIE.</p>');
+    '<p class="muted" style="margin:6px 0 0">Fuente: ' + esc(P.fuente || '') + '. La fecha límite calculada es referencial; la oficial la fija el BCIE.</p>');
 }
 function tarjetaResumen(){
   if (!D.resumen || !D.resumen.length) return '';
