@@ -176,7 +176,57 @@ function vInicio(){
     '<div class="row"><span>Pendiente de justificar ' + CUT() + '</span><b>' + usdM(C.saldoAlCorte) + '</b></div></button>';
   h += '<button class="tap card dark" onclick="ir(\'esc\')"><div class="row"><p class="lbl">AVANCE FINANCIERO DE OBRAS</p>' + LIVE + '</div>' +
     '<p class="mid">' + pct(obraV ? obraP/obraV : 0) + ' de ' + usdM(obraV) + ' · ' + D.escenarios.length + ' escenarios</p></button>';
+  h += tarjetaPush();
   return h;
+}
+
+// ---------- NOTIFICACIONES PUSH ----------
+var PUSH_EST = 'inactivo', PUSH_CLAVE = '', PUSH_MSG = '';
+function pushSoportado(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function tarjetaPush(){
+  if (!D.push) return '';
+  var h = '<section class="card"><p class="lbl">ALERTAS EN ESTE CELULAR</p>';
+  if (!pushSoportado()) h += '<p class="muted" style="margin:0">Este navegador no permite notificaciones. En iPhone, instala primero la app en la pantalla de inicio.</p>';
+  else if (Notification.permission === 'denied') h += '<p class="muted" style="margin:0">Las notificaciones están bloqueadas. Actívalas en los ajustes del sitio.</p>';
+  else if (PUSH_EST === 'activo') h += '<button class="btn" onclick="probarPush()">Enviar prueba</button><button class="link" onclick="quitarPush()">Desactivar en este celular</button>';
+  else h += '<button class="btn" onclick="activarPush()">Activar notificaciones</button>';
+  return h + (PUSH_MSG ? '<p class="muted" style="margin:0">' + esc(PUSH_MSG) + '</p>' : '') + '</section>';
+}
+function repintar(){ var y = window.scrollY; pintar(); window.scrollTo(0,y); }
+function pushAviso(m){ PUSH_MSG = m; repintar(); }
+function subActual(){ return navigator.serviceWorker.ready.then(function(r){ return r.pushManager.getSubscription(); }); }
+var PUSH_LEIDO = false;
+function prepararPush(){
+  if (PUSH_LEIDO || !D.push || !pushSoportado()) return;
+  PUSH_LEIDO = true;
+  api({a:'pushClave', llave: llave()}).then(function(r){ PUSH_CLAVE = r.clave; return subActual(); }).then(function(s){
+    if (!s || Notification.permission !== 'granted') return;
+    return api({a:'pushAlta', llave: llave(), e: s.endpoint}).then(function(){ PUSH_EST = 'activo'; repintar(); });
+  }).catch(function(){ PUSH_LEIDO = false; });
+}
+function activarPush(){
+  if (!PUSH_CLAVE) { prepararPush(); return pushAviso('Preparando… toca de nuevo en unos segundos.'); }
+  var b = atob(PUSH_CLAVE.replace(/-/g,'+').replace(/_/g,'/')), k = new Uint8Array(b.length);
+  for (var i = 0; i < b.length; i++) k[i] = b.charCodeAt(i);
+  Notification.requestPermission().then(function(p){
+    if (p !== 'granted') throw new Error('No diste permiso para notificaciones.');
+    return navigator.serviceWorker.ready;
+  }).then(function(r){ return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); })
+    .then(function(s){ return api({a:'pushAlta', llave: llave(), e: s.endpoint}); })
+    .then(function(){ PUSH_EST = 'activo'; pushAviso('Activadas. Toca "Enviar prueba".'); })
+    .catch(function(e){ pushAviso('No se pudo activar: ' + e.message); });
+}
+function probarPush(){
+  pushAviso('Enviando…');
+  api({a:'pushPrueba', llave: llave()}).then(function(r){ pushAviso(r.ok ? 'Prueba enviada. Debe llegar en unos segundos.' : 'El servicio de notificaciones no aceptó el envío.'); })
+    .catch(function(e){ pushAviso('No se pudo enviar: ' + e.message); });
+}
+function quitarPush(){
+  subActual().then(function(s){
+    if (!s) return;
+    return api({a:'pushBaja', llave: llave(), e: s.endpoint}).then(function(){ return s.unsubscribe(); });
+  }).then(function(){ PUSH_EST = 'inactivo'; pushAviso('Desactivadas en este celular.'); })
+    .catch(function(e){ pushAviso('No se pudo desactivar: ' + e.message); });
 }
 
 function pctN(p){ return p == null ? '—' : pct(p); }
@@ -464,7 +514,11 @@ function verificar(){
     llave(r.llave); document.getElementById('main').innerHTML = '<div id="loading">Cargando datos de los Sheets…</div>'; cargar();
   }).catch(function(e){ vLogin(2, e.message); });
 }
-document.getElementById('salir').onclick = function(){ var k = llave(); llave(''); D = null; api({a:'salir', llave:k}).catch(function(){}); vLogin(1); };
+document.getElementById('salir').onclick = function(){ var k = llave(); llave(''); D = null; PUSH_EST = 'inactivo'; PUSH_LEIDO = false; PUSH_MSG = '';
+  var baja = pushSoportado() ? navigator.serviceWorker.getRegistration().then(function(r){ return r && r.pushManager.getSubscription(); })
+    .then(function(s){ if (s) return api({a:'pushBaja', llave:k, e:s.endpoint}).then(function(){ return s.unsubscribe(); }); }) : Promise.resolve();
+  baja.catch(function(){}).then(function(){ return api({a:'salir', llave:k}); }).catch(function(){});
+  vLogin(1); };
 
 function cargar(){
   var k = llave();
@@ -475,6 +529,7 @@ function cargar(){
     document.getElementById('salir').style.display = '';
     document.getElementById('stamp').textContent = (d.usuario ? d.usuario + (d.perfil ? ' (' + d.perfil + ')' : '') + ' · ' : '') + 'Actualizado ' + d.generado + ' · último corte: ' + (d.liquidaciones.ultimoCorte || '—');
     pintar();
+    prepararPush();
   }).catch(function(e){
     if (/SESION/.test(e.message)) { llave(''); D = null; return vLogin(1, 'Tu sesión venció o tu acceso cambió. Vuelve a ingresar.'); }
     document.getElementById('main').innerHTML = '<div class="err">No se pudieron leer los datos: ' + esc(e.message) + '</div>';
