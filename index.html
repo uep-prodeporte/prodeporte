@@ -188,13 +188,13 @@ function tarjetaPush(){
   var h = '<section class="card"><p class="lbl">ALERTAS EN ESTE CELULAR</p>';
   if (!pushSoportado()) h += '<p class="muted" style="margin:0">Este navegador no permite notificaciones. En iPhone, instala primero la app en la pantalla de inicio.</p>';
   else if (Notification.permission === 'denied') h += '<p class="muted" style="margin:0">Las notificaciones están bloqueadas. Actívalas en los ajustes del sitio.</p>';
-  else if (PUSH_EST === 'activo') h += '<button class="btn" onclick="probarPush()">Enviar prueba</button><button class="link" onclick="quitarPush()">Desactivar en este celular</button>';
+  else if (PUSH_EST === 'activo') h += '<p style="margin:0;font-size:14px">✅ Notificaciones activadas</p><button class="link" onclick="quitarPush()">Desactivar en este celular</button>';
   else h += '<button class="btn" onclick="activarPush()">Activar notificaciones</button>';
   return h + (PUSH_MSG ? '<p class="muted" style="margin:0">' + esc(PUSH_MSG) + '</p>' : '') + '</section>';
 }
 function repintar(){ var y = window.scrollY; pintar(); window.scrollTo(0,y); }
 function pushAviso(m){ PUSH_MSG = m; repintar();
-  if (PUSH_DESDE_AVISO && m !== 'Enviando…') { PUSH_DESDE_AVISO = false; abrirModal('<div class="row"><h2>Notificaciones</h2><button class="link" onclick="cerrarModal()">Cerrar ✕</button></div><p style="margin:0">' + esc(PUSH_EST === 'activo' ? 'Listo, quedaron activadas en este celular.' : m) + '</p>'); }
+  if (PUSH_DESDE_AVISO) { PUSH_DESDE_AVISO = false; abrirModal('<div class="row"><h2>Notificaciones</h2><button class="link" onclick="cerrarModal()">Cerrar ✕</button></div><p style="margin:0">' + esc(PUSH_EST === 'activo' ? 'Listo, quedaron activadas en este celular.' : m) + '</p>'); }
 }
 var PUSH_INVITADO = false, PUSH_DESDE_AVISO = false;
 function invitarPush(){
@@ -228,13 +228,8 @@ function activarPush(){
     return navigator.serviceWorker.ready;
   }).then(function(r){ return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); })
     .then(function(s){ return api({a:'pushAlta', llave: llave(), e: s.endpoint}); })
-    .then(function(){ PUSH_EST = 'activo'; pushAviso('Activadas. Toca "Enviar prueba".'); })
+    .then(function(){ PUSH_EST = 'activo'; pushAviso(''); })
     .catch(function(e){ pushAviso('No se pudo activar: ' + e.message); });
-}
-function probarPush(){
-  pushAviso('Enviando…');
-  api({a:'pushPrueba', llave: llave()}).then(function(r){ pushAviso(r.ok ? 'Prueba enviada. Debe llegar en unos segundos.' : 'El servicio de notificaciones no aceptó el envío.'); })
-    .catch(function(e){ pushAviso('No se pudo enviar: ' + e.message); });
 }
 function quitarPush(){
   subActual().then(function(s){
