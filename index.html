@@ -193,14 +193,29 @@ function tarjetaPush(){
   return h + (PUSH_MSG ? '<p class="muted" style="margin:0">' + esc(PUSH_MSG) + '</p>' : '') + '</section>';
 }
 function repintar(){ var y = window.scrollY; pintar(); window.scrollTo(0,y); }
-function pushAviso(m){ PUSH_MSG = m; repintar(); }
+function pushAviso(m){ PUSH_MSG = m; repintar();
+  if (PUSH_DESDE_AVISO && m !== 'Enviando…') { PUSH_DESDE_AVISO = false; abrirModal('<div class="row"><h2>Notificaciones</h2><button class="link" onclick="cerrarModal()">Cerrar ✕</button></div><p style="margin:0">' + esc(PUSH_EST === 'activo' ? 'Listo, quedaron activadas en este celular.' : m) + '</p>'); }
+}
+var PUSH_INVITADO = false, PUSH_DESDE_AVISO = false;
+function invitarPush(){
+  if (PUSH_INVITADO || !D || !D.push || PUSH_EST === 'activo') return;
+  if (pushSoportado() && Notification.permission === 'denied') return;
+  PUSH_INVITADO = true;
+  var iphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var cuerpo = pushSoportado()
+    ? '<p style="margin:0 0 12px">Ahora la app puede avisarte en este celular cuando haya una alerta del programa. Toca el botón y luego <b>Permitir</b>.</p><button class="btn" onclick="activarDesdeAviso()">Activar notificaciones</button>'
+    : '<p style="margin:0">Ahora la app puede avisarte de las alertas del programa. ' + (iphone ? 'En iPhone, primero instálala: abre la app en Safari, toca <b>Compartir</b> y luego <b>Agregar a inicio</b>. Después entra desde el ícono nuevo.' : 'Este navegador no permite notificaciones. Abre la app en Chrome.') + '</p>';
+  abrirModal('<div class="row"><h2>🔔 Activa tus alertas</h2><button class="link" onclick="cerrarModal()">Más tarde ✕</button></div>' + cuerpo);
+}
+function activarDesdeAviso(){ PUSH_DESDE_AVISO = true; cerrarModal(); activarPush(); }
 function subActual(){ return navigator.serviceWorker.ready.then(function(r){ return r.pushManager.getSubscription(); }); }
 var PUSH_LEIDO = false;
 function prepararPush(){
-  if (PUSH_LEIDO || !D.push || !pushSoportado()) return;
+  if (PUSH_LEIDO || !D.push) return;
+  if (!pushSoportado()) return invitarPush();
   PUSH_LEIDO = true;
   api({a:'pushClave', llave: llave()}).then(function(r){ PUSH_CLAVE = r.clave; return subActual(); }).then(function(s){
-    if (!s || Notification.permission !== 'granted') return;
+    if (!s || Notification.permission !== 'granted') return invitarPush();
     return api({a:'pushAlta', llave: llave(), e: s.endpoint}).then(function(){ PUSH_EST = 'activo'; repintar(); });
   }).catch(function(){ PUSH_LEIDO = false; });
 }
